@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Литературный Петербург на карте</title>
+    <!-- Yandex Maps API -->
+    <script src="https://api-maps.yandex.ru/2.1/?apikey=ваш-ключ-если-нужен&lang=ru_RU" type="text/javascript"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #f5f3f0;
+            color: #2c3e50;
+            line-height: 1.5;
+        }
+
+        header {
+            background: #2c3e50;
+            color: white;
+            padding: 1.5rem 2rem;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+        }
+
+        header h1 {
+            font-size: 2rem;
+            font-weight: 400;
+            letter-spacing: 1px;
+        }
+
+        header h1 span {
+            color: #e6b800;
+            font-weight: 600;
+        }
+
+        header p {
+            opacity: 0.8;
+            margin-top: 0.5rem;
+            font-style: italic;
+        }
+
+        .container {
+            display: flex;
+            height: calc(100vh - 130px);
+            flex-direction: row;
+        }
+
+        /* Карта занимает 70% ширины */
+        #map {
+            width: 70%;
+            height: 100%;
+            box-shadow: inset -2px 0 10px rgba(0,0,0,0.1);
+        }
+
+        /* Панель с информацией 30% */
+        .info-panel {
+            width: 30%;
+            background: white;
+            overflow-y: auto;
+            padding: 1.5rem;
+            box-shadow: -4px 0 15px rgba(0,0,0,0.1);
+            transition: all 0.3s;
+        }
+
+        .info-panel h2 {
+            font-size: 1.6rem;
+            margin-bottom: 0.5rem;
+            color: #2c3e50;
+            border-bottom: 3px solid #e6b800;
+            padding-bottom: 0.5rem;
+        }
+
+        .info-panel h3 {
+            color: #2c3e50;
+            margin: 1.5rem 0 0.8rem;
+            font-size: 1.2rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .info-panel h3 i {
+            color: #e6b800;
+        }
+
+        .place-list {
+            list-style: none;
+        }
+
+        .place-list li {
+            background: #f8f6f2;
+            margin-bottom: 10px;
+            padding: 12px 15px;
+            border-radius: 10px;
+            cursor: pointer;
+            border-left: 5px solid #b0bec5;
+            transition: all 0.2s;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.03);
+            font-weight: 500;
+        }
+
+        .place-list li:hover {
+            background: #efece7;
+            border-left-color: #e6b800;
+            transform: translateX(5px);
+            box-shadow: 0 5px 12px rgba(0,0,0,0.08);
+        }
+
+        .place-list li.active {
+            border-left-color: #e6b800;
+            background: #fff3d6;
+            font-weight: 600;
+        }
+
+        .card {
+            background: #fefcf8;
+            border-radius: 16px;
+            padding: 1.2rem 1.2rem 1.2rem 1.5rem;
+            margin: 1.2rem 0;
+            box-shadow: 0 6px 18px rgba(0,0,0,0.08);
+            border-left: 8px solid #e6b800;
+            transition: 0.2s;
+        }
+
+        .card h4 {
+            font-size: 1.3rem;
+            margin-bottom: 0.4rem;
+            color: #1e2b36;
+        }
+
+        .card .author {
+            font-weight: 600;
+            color: #e6b800;
+            margin-bottom: 0.8rem;
+            font-size: 1rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .card .quote {
+            font-style: italic;
+            background: #f2efe9;
+            padding: 1rem 1.2rem;
+            border-radius: 14px;
+            margin: 0.8rem 0;
+            color: #2d3e4f;
+            line-height: 1.6;
+            font-size: 0.95rem;
+            box-shadow: inset 0 1px 4px rgba(0,0,0,0.05);
+        }
+
+        .card .place {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.95rem;
+            color: #3f5466;
+            margin-top: 0.8rem;
+        }
+
+        .card .place i {
+            color: #e6b800;
+        }
+
+        .footer-note {
+            font-size: 0.85rem;
+            color: #6f8a9c;
+            text-align: center;
+            margin-top: 2rem;
+            border-top: 1px dashed #ccc;
+            padding-top: 1rem;
+        }
+
+        /* для мобильных */
+        @media (max-width: 900px) {
+            .container {
+                flex-direction: column;
+                height: auto;
+            }
+            #map {
+                width: 100%;
+                height: 500px;
+            }
+            .info-panel {
+                width: 100%;
+                height: auto;
+            }
+        }
+
+        /* иконки на карте */
+        .place-number {
+            background: #e6b800;
+            color: #2c3e50;
+            font-weight: bold;
+            width: 28px;
+            height: 28px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            border: 2px solid white;
+            box-shadow: 0 3px 8px rgba(0,0,0,0.3);
+            font-size: 0.9rem;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>📖 <span>Литературный Петербург</span> XIX века</h1>
+        <p>Карта маршрута • 10 остановок • Отрывки из произведений</p>
+    </header>
+
+    <div class="container">
+        <!-- Яндекс.Карта -->
+        <div id="map"></div>
+
+        <!-- Боковая панель со списком и карточкой -->
+        <div class="info-panel" id="infoPanel">
+            <h2>🚩 Маршрут</h2>
+            <ul class="place-list" id="placeList"></ul>
+
+            <div id="detailCard" class="card">
+                <!-- здесь будет появляться карточка при клике -->
+                <h4>Добро пожаловать!</h4>
+                <div class="author"> </div>
+                <div class="quote">Нажмите на точку на карте или на название в списке, чтобы увидеть цитату из произведения.</div>
+                <div class="place"><i class="fas fa-map-pin"></i> <span></span></div>
+            </div>
+
+            <div class="footer-note">
+                <i class="fas fa-book-open"></i> Проект: Малов, Спиридонов, Тетюшкин<br>Рук. Гессе Н.А.
+            </div>
+        </div>
+    </div>
+
+    <!-- Font Awesome для иконок -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+
+    <script>
+        // ----- ДАННЫЕ ПО МЕСТАМ (из ваших материалов) -----
+        const places = [
+            {
+                id: 1,
+                title: "Сенатская площадь",
+                coords: [59.936, 30.302], // приблизительно (Медный всадник)
+                author: "Александр Пушкин",
+                work: "«Медный всадник» (1833)",
+                quote: "«Люблю тебя, Петра творенье, Люблю твой строгий, стройный вид, Невы державное теченье, Береговой ее гранит, Твоих оград узор чугунный, Твоих задумчивых ночей Прозрачный сумрак, блеск безлунный...»",
+                address: "Сенатская площадь, вид на Неву и Петропавловскую крепость"
+            },
+            {
+                id: 2,
+                title: "Набережная Невы (Адмиралтейство)",
+                coords: [59.9375, 30.307],
+                author: "Александр Пушкин",
+                work: "«Медный всадник» (1833)",
+                quote: "«Нева всю ночь рвалася к морю против бури, не одолев их буйной дури... и спорить стало ей не в мочь... Поутру над ее брегами теснился кучами народ, любуясь брызгами, горами и пеной разъяренных вод.»",
+                address: "Набережная Невы, Адмиралтейство"
+            },
+            {
+                id: 3,
+                title: "Медный всадник",
+                coords: [59.9364, 30.3023],
+                author: "Александр Пушкин",
+                work: "«Медный всадник» (1833)",
+                quote: "«И, озарен луною бледной, простерши руку в вышине, за ним несется Всадник Медный на звонко-скачущем коне...»",
+                address: "Сенатская площадь (памятник)"
+            },
+            {
+                id: 4,
+                title: "Невский проспект / центр",
+                coords: [59.934, 30.325],
+                author: "Александр Пушкин",
+                work: "«Евгений Онегин» (1823–1831)",
+                quote: "«Встаёт купец, идёт разносчик, На биржу тянется извозчик, С кувшином охтенка спешит, Под ней снег утренний хрустит. Проснулся утра шум приятный. Открыты ставни; трубный дым Столбом восходит голубым...»",
+                address: "Невский проспект, центральные улицы, Летний сад"
+            },
+            {
+                id: 5,
+                title: "Большой Каменный театр",
+                coords: [59.925, 30.295], // Театральная пл.
+                author: "Александр Пушкин",
+                work: "«Евгений Онегин» (1823–1831)",
+                quote: "«Театр уж полон; ложи блещут; Партер и кресла — всё кипит; В райке нетерпеливо плещут, И, взвившись, занавес шумит.»",
+                address: "Большой Каменный театр (Театральная площадь)"
+            },
+            {
+                id: 6,
+                title: "Зимняя канавка (музей Пушкина)",
+                coords: [59.941, 30.318],
+                author: "Александр Пушкин",
+                work: "«Пиковая дама» (1833)",
+                quote: "«Погода была ужасная: ветер выл, мокрый снег падал хлопьями; фонари светились тускло; улицы были пусты. Германн стоял в одном сюртуке, не чувствуя ни ветра, ни снега.»",
+                address: "Зимняя канавка (между Дворцовой наб. и наб. Мойки) — музей-квартира Пушкина"
+            },
+            {
+                id: 7,
+                title: "Невский проспект (Гоголь)",
+                coords: [59.936, 30.327],
+                author: "Николай Гоголь",
+                work: "«Невский проспект» (1835)",
+                quote: "«Нет ничего лучше Невского проспекта, по крайней мере в Петербурге; для него он составляет всё. Чем не блестит эта улица-красавица нашей столицы! Всемогущий Невский проспект!»",
+                address: "Невский проспект"
+            },
+            {
+                id: 8,
+                title: "Сенная площадь (Гоголь)",
+                coords: [59.9265, 30.320],
+                author: "Николай Гоголь",
+                work: "«Шинель» (1842)",
+                quote: "«...он хотел было перебежать площадь, как вдруг услышал над самым ухом точно гром: \"Шинель-то моя!\" — и перед ним вдруг, откуда ни возьмись, показались какие-то люди с усами.»",
+                address: "Предположительно Сенная площадь или Кокушин мост"
+            },
+            {
+                id: 9,
+                title: "Казанский собор",
+                coords: [59.9345, 30.3245],
+                author: "Николай Гоголь",
+                work: "«Нос» (1836)",
+                quote: "«Нос спрятал совершенно лицо свое в большой стоячий воротник и с выражением величайшей набожности молился.»",
+                address: "Казанский собор (Невский пр.)"
+            },
+            {
+                id: 10,
+                title: "Дом Раскольникова",
+                coords: [59.927, 30.318],
+                author: "Фёдор Достоевский",
+                work: "«Преступление и наказание» (1866)",
+                quote: "«Каморка его приходилась под самою кровлей высокого пятиэтажного дома и скорее походила на шкаф, чем на квартиру...»",
+                address: "Гражданская ул., 19 / Столярный пер., 5"
+            },
+            {
+                id: 11,
+                title: "Сенная площадь (Достоевский)",
+                coords: [59.927, 30.320],
+                author: "Фёдор Достоевский",
+                work: "«Преступление и наказание» (1866)",
+                quote: "«На улице жара стояла страшная, к тому же духота, толкотня, всюду известка, леса, кирпич, пыль и та особенная летняя вонь, столь известная каждому петербуржцу...»",
+                address: "Сенная площадь (Музей Достоевского рядом)"
+            },
+            {
+                id: 12,
+                title: "Дом старухи-процентщицы",
+                coords: [59.928, 30.316],
+                author: "Фёдор Достоевский",
+                work: "«Преступление и наказание» (1866)",
+                quote: "«Он оглянулся кругом. Кругом было безлюдно. Он сделал еще несколько шагов и приподнял взгляд на дверь старухиной квартиры. Она была во втором этаже.»",
+                address: "наб. канала Грибоедова, 104"
+            },
+            {
+                id: 13,
+                title: "Дом Сонечки Мармеладовой",
+                coords: [59.9285, 30.313],
+                author: "Фёдор Достоевский",
+                work: "«Преступление и наказание» (1866)",
+                quote: "«Это была большая комната, но чрезвычайно низкая... Желтоватые, обшмыганные и истертые обои почернели по углам...»",
+                address: "наб. канала Грибоедова, 73"
+            },
+            {
+                id: 14,
+                title: "Банковский мост / канал",
+                coords: [59.9305, 30.310],
+                author: "Фёдор Достоевский",
+                work: "«Преступление и наказание» (1866)",
+                quote: "«Он стоял на мосту и смотрел на Неву. Солнце садилось, и последний луч его золотил шпиль Петропавловской крепости.»",
+                address: "Мост через канал Грибоедова (Банковский мост)"
+            },
+            {
+                id: 15,
+                title: "Варшавский вокзал (район)",
+                coords: [59.907, 30.298],
+                author: "Фёдор Достоевский",
+                work: "«Идиот» (1869)",
+                quote: "«В конце ноября, в оттепель, часов в девять утра, поезд Петербургско-Варшавской железной дороги подходил к Петербургу.»",
+                address: "Варшавский вокзал (ныне не действует, район Обводного канала)"
+            },
+            {
+                id: 16,
+                title: "Гороховая улица (Рогожин)",
+                coords: [59.929, 30.322],
+                author: "Фёдор Достоевский",
+                work: "«Идиот» (1869)",
+                quote: "«Дом этот был большой, мрачный, в три этажа, без всякой архитектуры, грязно-зеленого цвета.»",
+                address: "Гороховая улица (предположительно)"
+            },
+            {
+                id: 17,
+                title: "У Семеновского моста (Фонтанка)",
+                coords: [59.922, 30.335],
+                author: "Фёдор Достоевский",
+                work: "«Бедные люди» (1846)",
+                quote: "«Я живу в кухне, или гораздо правильнее будет сказать вот как: тут подле кухни есть одна комната...»",
+                address: "Район Фонтанки (у Семеновского моста)"
+            },
+            {
+                id: 18,
+                title: "Васильевский остров, 6-я линия",
+                coords: [59.942, 30.281],
+                author: "Фёдор Достоевский",
+                work: "«Бедные люди» (1846)",
+                quote: "«Вижу я из окна, как в соседнем доме, наискосок, у чиновника квартира, и вижу я его, как он за письменным столом сидит.»",
+                address: "Васильевский остров, 6-я линия"
+            },
+            {
+                id: 19,
+                title: "Летний сад (Тургенев)",
+                coords: [59.946, 30.335],
+                author: "Иван Тургенев",
+                work: "«Накануне» (1860)",
+                quote: "«Был жаркий июльский день. Солнце высоко стояло на безоблачном небе и пекло невыносимо. По аллеям Летнего сада бродило много гуляющих.»",
+                address: "Летний сад"
+            },
+            {
+                id: 20,
+                title: "Московский (Николаевский) вокзал",
+                coords: [59.930, 30.362],
+                author: "Иван Тургенев",
+                work: "«Дым» (1867)",
+                quote: "«На вокзале железной дороги в Петербурге, в час отхода вечернего поезда, собралось множество провожающих и отъезжающих.»",
+                address: "Николаевский (Московский) вокзал"
+            }
+        ];
+
+        // ----- ФУНКЦИИ ДЛЯ РАБОТЫ С КАРТОЧКОЙ И СПИСКОМ -----
+        function showPlace(place) {
+            const card = document.getElementById('detailCard');
+            card.innerHTML = `
+                <h4>${place.title}</h4>
+                <div class="author">${place.author} • ${place.work}</div>
+                <div class="quote">${place.quote}</div>
+                <div class="place"><i class="fas fa-map-pin"></i> ${place.address}</div>
+            `;
+            // подсветка активного пункта в списке
+            document.querySelectorAll('.place-list li').forEach(li => {
+                li.classList.remove('active');
+                if (li.dataset.id == place.id) {
+                    li.classList.add('active');
+                }
+            });
+        }
+
+        function buildList() {
+            const listEl = document.getElementById('placeList');
+            listEl.innerHTML = '';
+            places.forEach(p => {
+                const li = document.createElement('li');
+                li.dataset.id = p.id;
+                li.innerHTML = `<i class="fas fa-location-dot" style="color: #e6b800; margin-right: 8px;"></i> ${p.title}`;
+                li.addEventListener('click', () => {
+                    // переместить карту к точке (опционально)
+                    if (window.myMap && window.placemarks[p.id]) {
+                        window.myMap.panTo(window.placemarks[p.id].geometry.getCoordinates());
+                        window.placemarks[p.id].balloon.open();
+                    }
+                    showPlace(p);
+                });
+                listEl.appendChild(li);
+            });
+        }
+
+        // ----- ЗАГРУЗКА КАРТЫ И РАССТАНОВКА МЕТОК -----
+        ymaps.ready(initMap);
+        function initMap() {
+            const map = new ymaps.Map('map', {
+                center: [59.935, 30.325], // центр Невского
+                zoom: 13,
+                controls: ['zoomControl', 'fullscreenControl']
+            });
+
+            window.myMap = map;
+            window.placemarks = {};
+
+            // массово добавляем метки
+            places.forEach(place => {
+                const placemark = new ymaps.Placemark(place.coords, {
+                    hintContent: place.title,
+                    balloonContent: `<strong>${place.title}</strong><br>${place.author}`
+                }, {
+                    iconLayout: 'default#imageWithContent',
+                    iconImageHref: '', // пусть будет стандартная, но с кастомным содержимым
+                    iconContentLayout: ymaps.templateLayoutFactory.createClass(
+                        '<div class="place-number">' + place.id + '</div>'
+                    ),
+                    iconImageSize: [0, 0], // скрываем стандартную иконку, показываем наш див
+                    iconImageOffset: [0, 0],
+                    iconContentOffset: [0, 0],
+                    hideIconOnBalloonOpen: false
+                });
+
+                // событие клика на метку
+                placemark.events.add('click', () => {
+                    showPlace(place);
+                });
+
+                map.geoObjects.add(placemark);
+                window.placemarks[place.id] = placemark;
+            });
+
+            // По умолчанию показываем первый объект (можно любой)
+            if (places.length > 0) {
+                // но не открываем баллун автоматически, просто покажем в карточке
+                showPlace(places[0]);
+            }
+
+            // Построить список
+            buildList();
+        }
+    </script>
+
+    <!-- если карта не загрузится (например нет API-ключа) — покажем сообщение, но список работает -->
+    <noscript>Включите JavaScript для просмотра карты</noscript>
+</body>
+</html>
